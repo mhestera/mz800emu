@@ -132,7 +132,7 @@ static void video_sdlapp_imgui_render_cb(SdlAppWindow *win, gpointer user_data)
 #endif
 
     static GLuint imageTexture = 0;
-    if ((have_new_screen) || (DISPLAY_TEST_FORCED_FULL_SCREEN_REDRAWING))
+    if (!DISPLAY_TEST_FRAME_BLENDING && ((have_new_screen) || (DISPLAY_TEST_FORCED_FULL_SCREEN_REDRAWING)))
     {
         // g_print("Redrawing screen fb: %u, ren_id: %u\n", g_iface_video->fbsnapshot_screen_id, g_iface_video->renderer_screen_id);
         if (imageTexture)
@@ -140,7 +140,28 @@ static void video_sdlapp_imgui_render_cb(SdlAppWindow *win, gpointer user_data)
         imageTexture = SDL_SurfaceToTexture(surface);
     };
 
-    imgui_main_window(imageTexture);
+    GLuint shownTexture = imageTexture;
+    static bool blending = false;
+    if (DISPLAY_TEST_FRAME_BLENDING)
+    {
+        const SDL_DisplayMode *mode = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(win->sdl_window));
+        GLuint blended = video_sdl3_blend_texture(surface, have_new_screen || !blending, mode ? mode->refresh_rate : 0.0f);
+        if (blended)
+            shownTexture = blended;
+        blending = true;
+    }
+    else if (blending)
+    {
+        video_sdl3_blend_reset();
+        blending = false;
+        /* The plain texture may be stale by now: rebuild it from the surface. */
+        if (imageTexture)
+            glDeleteTextures(1, &imageTexture);
+        imageTexture = SDL_SurfaceToTexture(surface);
+        shownTexture = imageTexture;
+    };
+
+    imgui_main_window(shownTexture);
 
     // TODO: chtelo by to merit presneji a az po vyrenderovani obrazu
     // Pokud je nastaveno Custom FPS, tak pockame pozadovanou dobu

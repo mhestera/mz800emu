@@ -223,6 +223,32 @@ void imgui_audio(bool *p_open)
     }
 #endif /* AUDIO_HAVE_OUTPUT_FILTER */
 
+    /* Audio device buffer (INI [AUDIO_DEVICE] device_sample_frames), applies after restart. */
+    const unsigned frame_samples = IFACE_AUDIO_FRAME_SAMPLES;
+    const unsigned choices[] = {frame_samples, 0u, frame_samples * 2};
+    const char *labels[] = {_("One emulator frame"), _("SDL default"), _("Two emulator frames")};
+    char preview[64];
+    snprintf(preview, sizeof(preview), "%u", g_iface_audio.device_sample_frames);
+    for (int i = 0; i < 3; i++)
+    {
+        if (g_iface_audio.device_sample_frames == choices[i])
+            snprintf(preview, sizeof(preview), "%s", labels[i]);
+    }
+    ImGui::SetNextItemWidth(sliderWidth);
+    if (ImGui::BeginCombo(_L("Device buffer"), preview))
+    {
+        for (int i = 0; i < 3; i++)
+        {
+            if (ImGui::Selectable(labels[i], g_iface_audio.device_sample_frames == choices[i]))
+                g_iface_audio.device_sample_frames = choices[i];
+        }
+        ImGui::EndCombo();
+    }
+    if (ImGui::IsItemHovered())
+    {
+        ImGui::SetTooltip("%s", _("Size of the audio device buffer. It paces the emulation: if the speed is not 100 %, use one emulator frame. Applies after restart."));
+    }
+
     if (ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) && ImGui::IsKeyPressed(ImGuiKey_Escape))
     {
         *p_open = false;

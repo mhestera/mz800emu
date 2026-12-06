@@ -23,6 +23,7 @@
 
 #include "mzarch/mzarch.h"
 #include "audio.h"
+#include "cfgmain.h"
 
 #ifdef MZ800EMU_CFG_DEBUGGER_ENABLED
 #include "debugger/debugger.h"
@@ -155,6 +156,24 @@ bool iface_audio_lowlevel_init(void)
         g_iface_audio.sync_by_timer = true;
         return true;
     };
+
+    /* The audio callback paces the emulation. With a device buffer that does not
+     * match one emulator frame some systems run slow (43 FPS with 1024 samples),
+     * so the size is requested explicitly and can be changed in the INI. This has
+     * its own module because [AUDIO] is registered only after the device opens. */
+    CFGMOD *cmod = cfgroot_register_new_module(g_cfgmain, "AUDIO_DEVICE");
+    CFGELM *elm = cfgmodule_register_new_element(cmod, "device_sample_frames", CFGENTYPE_UNSIGNED, IFACE_AUDIO_FRAME_SAMPLES, 0, 8192);
+    cfgelement_set_handlers(elm, (void *)&g_iface_audio.device_sample_frames, (void *)&g_iface_audio.device_sample_frames);
+    cfgmodule_parse(cmod);
+    cfgmodule_propagate(cmod);
+
+    if (g_iface_audio.device_sample_frames)
+    {
+        char frames[16];
+        snprintf(frames, sizeof(frames), "%u", g_iface_audio.device_sample_frames);
+        SDL_SetHint(SDL_HINT_AUDIO_DEVICE_SAMPLE_FRAMES, frames);
+    };
+    g_print("Audio device buffer: %u sample frames (0 = SDL default)\n", g_iface_audio.device_sample_frames);
 
     /* Open audio device */
 

@@ -203,6 +203,9 @@ GLuint SDL_SurfaceToTexture(SDL_Surface *surface)
     return texture;
 }
 
+/* Arrival time of the frame currently held in the render surface. */
+static gint64 s_surface_time_us = 0;
+
 gboolean video_sdl3_update_surface_from_framebuffer(SDL_Surface *surface)
 {
     if (!surface)
@@ -228,6 +231,7 @@ gboolean video_sdl3_update_surface_from_framebuffer(SDL_Surface *surface)
         memcpy(surface->pixels, g_iface_video->fbsnapshot_pixels, VIDEO_DISPLAY_WIDTH * VIDEO_DISPLAY_HEIGHT);
         SDL_UnlockSurface(surface);
         g_iface_video->fbsnapshot_pixels = NULL;
+        s_surface_time_us = g_iface_video->fbsnapshot_time_us;
     };
     readraw_request = g_iface_video->fbsnapshot_force_redraw_request;
     g_iface_video->fbsnapshot_force_redraw_request = false;
@@ -303,4 +307,88 @@ void video_sdl3_set_GL_swap_interval(int value)
             display_set_framerate_mode(DISPLAY_FRAMERATE_MODE_VSYNC);
         };
     };
+}
+
+/*
+ * Frame blending: the emulator produces 50 (or 60) frames per second, the display
+ * refreshes at its own rate. Each display refresh shows the previous and the current
+ * emulator frame mixed by the share of the refresh interval the current one covers.
+ */
+static SDL_Surface *s_blend_prev = NULL;
+static SDL_Surface *s_blend_cur = NULL;
+static SDL_Surface *s_blend_out = NULL;
+static GLuint s_blend_texture = 0;
+static int s_blend_weight = -1;
+
+void video_sdl3_blend_reset(void)
+{
+    SDL_DestroySurface(s_blend_prev);
+    SDL_DestroySurface(s_blend_cur);
+    SDL_DestroySurface(s_blend_out);
+    s_blend_prev = s_blend_cur = s_blend_out = NULL;
+    if (s_blend_texture)
+        glDeleteTextures(1, &s_blend_texture);
+    s_blend_texture = 0;
+    s_blend_weight = -1;
+}
+
+GLuint video_sdl3_blend_texture(SDL_Surface *surface, gboolean have_new_screen, float refresh_hz)
+{
+    if ((have_new_screen) || (!s_blend_cur))
+    {
+        /* The palette has alpha 0, so SDL_ConvertSurface() would give a transparent
+         * image. Use the same opaque conversion as the plain texture path. */
+        SDL_Surface *frame = ConvertIndexedSurfaceToRGBA(surface);
+        if (!frame)
+            return s_blend_texture;
+        SDL_DestroySurface(s_blend_prev);
+        s_blend_prev = s_blend_cur ? s_blend_cur : SDL_DuplicateSurface(frame);
+        s_blend_cur = frame;
+        s_blend_weight = -1;
+    };
+
+    if (!s_blend_prev)
+        return s_blend_texture;
+
+    if (!s_blend_out)
+    {
+        s_blend_out = SDL_DuplicateSurface(s_blend_cur);
+        if (!s_blend_out)
+            return s_blend_texture;
+    };
+
+    if (refresh_hz < 1.0f)
+        refresh_hz = 60.0f;
+
+    /* Weight of the current frame, 0..256. */
+    double elapsed_us = (double)(g_get_monotonic_time() - s_surface_time_us);
+    int weight = (int)(elapsed_us * refresh_hz * 256.0 / 1000000.0);
+    weight = CLAMP(weight, 0, 256);
+
+    if ((weight == s_blend_weight) && (s_blend_texture))
+        return s_blend_texture;
+    s_blend_weight = weight;
+
+    for (int y = 0; y < s_blend_out->h; y++)
+    {
+        const uint8_t *a = (const uint8_t *)s_blend_prev->pixels + y * s_blend_prev->pitch;
+        const uint8_t *b = (const uint8_t *)s_blend_cur->pixels + y * s_blend_cur->pitch;
+        uint8_t *o = (uint8_t *)s_blend_out->pixels + y * s_blend_out->pitch;
+        for (int x = 0; x < s_blend_out->w * 4; x++)
+        {
+            o[x] = (uint8_t)((a[x] * (256 - weight) + b[x] * weight) >> 8);
+        };
+    };
+
+    if (!s_blend_texture)
+    {
+        s_blend_texture = SDL_SurfaceToTexture(s_blend_out);
+        return s_blend_texture;
+    };
+
+    glBindTexture(GL_TEXTURE_2D, s_blend_texture);
+    glPixelStorei(GL_UNPACK_ROW_LENGTH, s_blend_out->pitch / 4);
+    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, s_blend_out->w, s_blend_out->h, GL_RGBA, GL_UNSIGNED_BYTE, s_blend_out->pixels);
+    glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
+    return s_blend_texture;
 }
