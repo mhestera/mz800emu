@@ -345,6 +345,8 @@ extern "C"
 #endif
     void qdisk_open(void);
     void qdisk_ui_mount(void);
+    /** Mount a QD image by path (the file chooser path calls this too; MZPico f6f0f90). */
+    void qdisk_open_image(char *filepath);
     void qdisk_umount(void);
     /** @brief Ochrana proti zápisu podle volby uživatele; viz Doxygen v qdisk.c (0 = provedeno, -1 = jiný zapisovatel, -2 = obraz nejde znovu načíst, -3 = jméno označuje jiný soubor). */
     int qdisk_set_write_protected(int value);

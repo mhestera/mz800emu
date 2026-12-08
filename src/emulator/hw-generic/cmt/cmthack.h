@@ -58,6 +58,7 @@ extern "C" {
 
     extern void cmthack_reinstall_rom_patch ( void );
     extern void cmthack_load_rom_patch ( unsigned enabled );
+    extern void cmthack_set_autofile ( const char *filepath );
 
     /**
      * @brief Podporuje vybraná ROM CMT hack (jde ROM patch nainstalovat)?

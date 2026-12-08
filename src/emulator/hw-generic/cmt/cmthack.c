@@ -163,6 +163,18 @@ static void cmthack_tape_drop(void)
     s_tape.pending = false;
 }
 
+/* The embedding page can answer the ROM's tape request itself: it puts an MZF
+ * where the machine can read it and names it here, so no chooser is needed.
+ * --cmthack-autofile does the same for scripted runs; this one can change
+ * while the machine runs. (MZPico 285098f) */
+static char *g_cmthack_autofile = NULL;
+
+void cmthack_set_autofile(const char *filepath)
+{
+    g_free(g_cmthack_autofile);
+    g_cmthack_autofile = (filepath && *filepath) ? g_strdup(filepath) : NULL;
+}
+
 void cmthack_reinstall_rom_patch(void)
 {
     cmthack_mzarch_reinstall_rom_patch();
@@ -1046,9 +1058,13 @@ void cmthack_load_file(void)
 
     /* --cmthack-autofile <path>: answer the ROM's tape request with this file
      * instead of opening the chooser (headless automation / scripted runs). */
-    const char *autofile = sdlapp_option_value("--cmthack-autofile");
+    const char *autofile = g_cmthack_autofile ? g_cmthack_autofile : sdlapp_option_value("--cmthack-autofile");
+    /* kiosk: the host page decides what the tape holds - never a file chooser
+     * over the screen; with nothing set the load just breaks, as an empty
+     * tape deck would. */
     char *filename = autofile ? g_strdup(autofile)
-                              : baseui_filechooser_open_file_wait(BASEUI_FCHOOSER_CAT_MZF, _("Select a MZF File"), ".mzf, .m12, .*", NULL, NULL, g_cmthack.last_filename, NULL);
+                   : sdlapp_option_present("--kiosk") ? NULL
+                   : baseui_filechooser_open_file_wait(BASEUI_FCHOOSER_CAT_MZF, _("Select a MZF File"), ".mzf, .m12, .*", NULL, NULL, g_cmthack.last_filename, NULL);
     /* Záznam vstupů: výběr (i zrušení) se uloží i s obsahem souboru. */
     replay_cmthack_note(filename);
 
