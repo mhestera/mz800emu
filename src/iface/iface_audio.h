@@ -13,6 +13,8 @@
 
 // frekvence na jake chceme mit audio output
 #define IFACE_AUDIO_SAMPLE_RATE 44100
+/** Device buffer covering exactly one emulator frame (needs VIDEO_SCREENS_PER_SEC). */
+#define IFACE_AUDIO_FRAME_SAMPLES (IFACE_AUDIO_SAMPLE_RATE / VIDEO_SCREENS_PER_SEC)
 
 // frq na ktere je nativne generovan zvuk z i8253 (je to nevyhodne pro prevod na 48kHz i na 44.1kHz)
 //#define IFACE_AUDIO_CTC5253_SAMPLE_RATE (GDGCLK_BASE / GDGCLK_1M1_DIVIDER) // 1M1
@@ -233,6 +235,10 @@ typedef struct st_IFACE_AUDIO
      * Invariant: device_open_failed == true => sync_by_timer == true.
      */
     bool device_open_failed;
+
+    /** INI [AUDIO_DEVICE] device_sample_frames: requested size of the audio device
+     * buffer in sample frames, 0 = SDL default. Read when the device is opened. */
+    unsigned device_sample_frames;
 } st_IFACE_AUDIO;
 
 extern st_IFACE_AUDIO g_iface_audio;

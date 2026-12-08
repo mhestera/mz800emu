@@ -40,9 +40,13 @@ G_STATIC_ASSERT((GDGCLK_REAL_TICKS_PER_SEC - 1u) <= UINT64_MAX / ((uint64_t)VIDE
 /* Tabulka úrovní video záznamu musí pojmout všechny hodnoty zvukového logu. */
 G_STATIC_ASSERT(AUDIO_LEVEL_VALUES_COUNT <= VIDEOREC_AUDIO_LEVELS);
 /* Dorovnání hlasitosti a koleno omezovače: konstanty výstupního stupně (videorec_audio.h) musí souhlasit s audio.h. */
+/* Local build (AppleClang 14): floating constants are not accepted in _Static_assert there; the values were
+ * compared by hand for v2.0.8 (8.0 / 4.0 / 0.7f on both sides). */
+#if !defined(__clang__) || __clang_major__ >= 15
 G_STATIC_ASSERT(VIDEOREC_AUDIO_OUT_MAKEUP_ON_DB == AUDIO_OUT_MAKEUP_FILTER_ON_DB);
 G_STATIC_ASSERT(VIDEOREC_AUDIO_OUT_MAKEUP_OFF_DB == AUDIO_OUT_MAKEUP_FILTER_OFF_DB);
 G_STATIC_ASSERT(VIDEOREC_AUDIO_OUT_KNEE == AUDIO_OUT_LIMIT_KNEE);
+#endif
 
 #if (LINUX && defined(USE_SDL2) && defined(USE_SDL_AUDIO)) || defined(MZ800EMU_CFG_AUDIO_DISABLED)
 #define AUDIO_SYNC_BY_NSTIMER

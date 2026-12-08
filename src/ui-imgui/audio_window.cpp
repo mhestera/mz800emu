@@ -180,10 +180,11 @@ void imgui_audio(bool *p_open)
     int num_channels = get_num_channels();
 
     /* přeložené popisky řádků: Master volume, kanály, All channels */
-    const char *labels[AUDIO_SRC_CHANNELS_COUNT + 2];
+    const char *labels[AUDIO_SRC_CHANNELS_COUNT + 3];
     int label_count = 0;
     const char *label_master = labels[label_count++] = _("Master volume");
     const char *label_all = labels[label_count++] = _("All channels");
+    const char *label_device = labels[label_count++] = _("Device buffer");
     for (int i = 0; i < num_channels && label_count < (int)G_N_ELEMENTS(labels); i++) labels[label_count++] = _(names[i]);
 
     const char *db_fmt = _("%.1f dB");
@@ -279,6 +280,34 @@ void imgui_audio(bool *p_open)
         }
         ui_tooltip(_("Low-pass filter of the real MZ-800 audio output (346 Hz). Off = the previous, brighter sound."));
 #endif /* AUDIO_HAVE_OUTPUT_FILTER */
+
+        /* Local patch (iMac 1c5f266, ported to v2.0.8): audio device buffer
+         * (INI [AUDIO_DEVICE] device_sample_frames), applies after restart. */
+        ui_form_section(NULL);
+        ui_form_row(label_device);
+        {
+            const unsigned frame_samples = IFACE_AUDIO_FRAME_SAMPLES;
+            const unsigned choices[] = {frame_samples, 0u, frame_samples * 2};
+            const char *choice_labels[] = {_("One emulator frame"), _("SDL default"), _("Two emulator frames")};
+            char preview[64];
+            snprintf(preview, sizeof(preview), "%u", g_iface_audio.device_sample_frames);
+            for (int i = 0; i < 3; i++)
+            {
+                if (g_iface_audio.device_sample_frames == choices[i])
+                    snprintf(preview, sizeof(preview), "%s", choice_labels[i]);
+            }
+            ImGui::SetNextItemWidth(slider_w);
+            if (ImGui::BeginCombo("##device_buffer", preview))
+            {
+                for (int i = 0; i < 3; i++)
+                {
+                    if (ImGui::Selectable(choice_labels[i], g_iface_audio.device_sample_frames == choices[i]))
+                        g_iface_audio.device_sample_frames = choices[i];
+                }
+                ImGui::EndCombo();
+            }
+            ui_tooltip(_("Size of the audio device buffer. It paces the emulation: if the speed is not 100 %, use one emulator frame. Applies after restart."));
+        }
 
         ui_form_end();
     }

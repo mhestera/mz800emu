@@ -234,6 +234,22 @@ void imgui_menu_display(void)
 
             ImGui::Separator();
 
+            bool can_blend = (DISPLAY_TEST_FRAMERATE_MODE_VSYNC || DISPLAY_TEST_FRAMERATE_MODE_ADAPTIVE);
+
+            if (!can_blend)
+                ImGui::BeginDisabled();
+
+            if (ImGui::MenuItem(_L("Frame Blending"), NULL, g_display.frame_blending != 0))
+            {
+                g_display.frame_blending = !g_display.frame_blending;
+            };
+            ImGui::SetItemTooltip(_("Blends consecutive emulator frames to even out motion when the display refresh differs from the emulator frame rate. Slightly softens moving objects. Requires V-Sync."));
+
+            if (!can_blend)
+                ImGui::EndDisabled();
+
+            ImGui::Separator();
+
             bool is_dissabled = (!DISPLAY_TEST_FRAMERATE_MODE_CUSTOM);
 
             if (is_dissabled)

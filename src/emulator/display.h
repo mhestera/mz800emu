@@ -81,6 +81,7 @@ typedef struct st_DISPLAY
     int windows_forced_reset_hdr_on_return_from_fullscreen;
     en_DISPLAY_FRAMERATE_MODE framerate_mode;
     int custom_fps;
+    int frame_blending; // blend 50 Hz emulator frames onto the display refresh (V-Sync modes only)
     en_DISPLAY_STARTUP_SIZE startup_window_size;
     int scanlines;           /**< Emulace scanlines CRT zapnuta (0/1, klíč INI `scanlines`). */
     int scanlines_intensity; /**< Ztmavení mezery mezi rastrovými řádky v procentech (klíč INI `scanlines_intensity`). */
@@ -135,6 +136,8 @@ extern st_DISPLAY g_display;
 #define DISPLAY_TEST_FRAMERATE_MODE_VSYNC (g_display.framerate_mode == DISPLAY_FRAMERATE_MODE_VSYNC)
 #define DISPLAY_TEST_FRAMERATE_MODE_CUSTOM (g_display.framerate_mode == DISPLAY_FRAMERATE_MODE_CUSTOM)
 #define DISPLAY_TEST_FRAMERATE_MODE_SLAVE (g_display.framerate_mode == DISPLAY_FRAMERATE_MODE_SLAVE)
+
+#define DISPLAY_TEST_FRAME_BLENDING (g_display.frame_blending && (DISPLAY_TEST_FRAMERATE_MODE_VSYNC || DISPLAY_TEST_FRAMERATE_MODE_ADAPTIVE))
 
 extern uint32_t g_display_predef_colors[DISPLAY_MZCOLORS];
 extern uint32_t g_display_predef_grays[DISPLAY_MZCOLORS];

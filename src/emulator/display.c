@@ -150,6 +150,9 @@ void display_init(void)
     elm = cfgmodule_register_new_element(cmod, "custom_fps", CFGENTYPE_UNSIGNED, DISPLAY_CUSTOM_FPS_DEFAULT);
     cfgelement_set_handlers(elm, (void *)&g_display.custom_fps, (void *)&g_display.custom_fps);
 
+    elm = cfgmodule_register_new_element(cmod, "frame_blending", CFGENTYPE_BOOL, 0);
+    cfgelement_set_handlers(elm, (void *)&g_display.frame_blending, (void *)&g_display.frame_blending);
+
     elm = cfgmodule_register_new_element(cmod, "forced_full_screen_redrawing", CFGENTYPE_BOOL, 0);
     cfgelement_set_handlers(elm, (void *)&g_display.forced_full_screen_redrawing, (void *)&g_display.forced_full_screen_redrawing);
 

@@ -18,6 +18,8 @@ extern "C"
     SDL_Surface *ConvertIndexedSurfaceToRGBA(SDL_Surface *surface);
     void video_sdl3_set_render_vsync(bool enabled);
     void video_sdl3_set_GL_swap_interval(int value);
+    GLuint video_sdl3_blend_texture(SDL_Surface *surface, gboolean have_new_screen, float refresh_hz);
+    void video_sdl3_blend_reset(void);
 #ifdef __cplusplus
 }
 #endif

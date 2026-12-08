@@ -132,7 +132,10 @@ void audio_savecfg_volume(void *e, void *data)
 /** @brief Největší hodnota INI klíče [AUDIO] volume_master_boost: procenta hlavní hlasitosti nad 100 %. */
 #define AUDIO_MASTER_BOOST_MAX_PERCENT 100u
 
+/* Local build (AppleClang 14): no floating constants in _Static_assert there; checked by hand for v2.0.8. */
+#if !defined(__clang__) || __clang_major__ >= 15
 G_STATIC_ASSERT(AUDIO_MASTER_GAIN_MAX == 1.0f + (float)AUDIO_MASTER_BOOST_MAX_PERCENT / 100.0f);
+#endif
 
 /**
  * @brief Část hlavní hlasitosti z INI klíče volume_master (0 až 1) naposledy přečtená z konfigurace.

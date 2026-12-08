@@ -56,6 +56,7 @@ typedef struct iface_video_t
     uint8_t *fbsnapshot_pixels;          // Pointer na framebuffer pripraveny k vykresleni
     bool fbsnapshot_force_redraw_request; // Priznak, ze je potreba prekreslit cely obrazek (snapnuty s konkretnim framebfferem)
     en_FBSTATE fbsnapshot_framebuffer_state;
+    gint64 fbsnapshot_time_us;           // monotonic time the snapshot was handed over
 
     uint32_t renderer_screen_id;
 
@@ -114,6 +115,7 @@ static inline void iface_video_framebuffer_screen_done(uint8_t *pixels)
     videorec_on_displayed_frame(pixels);
     APP_MUTEX_LOCK(g_iface_video->fbsnapshot_pixels_mutex);
     g_iface_video->fbsnapshot_screen_id++;
+    g_iface_video->fbsnapshot_time_us = g_get_monotonic_time();
     g_iface_video->fbsnapshot_pixels = pixels;
     g_iface_video->fbsnapshot_force_redraw_request = iface_video_get_redraw_full_screen_request();
     g_iface_video->fbsnapshot_framebuffer_state = g_framebuffer.framebuffer_state;
